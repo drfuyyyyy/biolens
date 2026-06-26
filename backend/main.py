@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from pydantic import BaseModel
@@ -86,7 +86,7 @@ app.include_router(external_router)
 app.include_router(cases_router)
 
 
-# â”€â”€ MODÃˆLES DE DONNÃ‰ES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── MODÈLES DE DONNÉES ──────────────────────────────────────────────────────
 
 class AnalyseRequest(BaseModel):
     mesures: dict
@@ -106,7 +106,7 @@ class RapportRequest(BaseModel):
     plainte_principale: Optional[str] = None
 
 
-# â”€â”€ ROUTES â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── ROUTES ──────────────────────────────────────────────────────────────────
 
 # ── Sessions de scan mobile ────────────────────────────────────────────────────
 
@@ -162,15 +162,15 @@ def accueil():
 
 @app.get("/normes")
 def get_normes():
-    """Retourne toutes les normes cliniques utilisÃ©es."""
+    """Retourne toutes les normes cliniques utilisées."""
     return {"normes": NORMES}
 
 
 @app.post("/api/interpreter")
 def interpreter_mesures(data: dict):
     """
-    InterprÃ¨te un ensemble de mesures sans appeler l'IA.
-    Utile pour un retour rapide cÃ´tÃ© frontend.
+    Interprète un ensemble de mesures sans appeler l'IA.
+    Utile pour un retour rapide côté frontend.
     """
     resultats = {}
     for nom, valeur in data.items():
@@ -182,11 +182,11 @@ def interpreter_mesures(data: dict):
 @app.post("/api/analyse")
 def analyser(data: AnalyseRequest):
     """
-    Analyse une vue (face/dos/profil) et retourne une synthÃ¨se clinique IA.
+    Analyse une vue (face/dos/profil) et retourne une synthèse clinique IA.
     """
     client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
-    # 1. InterprÃ©ter les mesures avec nos normes cliniques
+    # 1. Interpréter les mesures avec nos normes cliniques
     interpretations = {}
     for nom, valeur in data.mesures.items():
         if isinstance(valeur, (int, float)):
@@ -201,41 +201,41 @@ def analyser(data: AnalyseRequest):
     if data.taille_patient:
         contexte_patient += f"Taille : {data.taille_patient} cm. "
     if data.age_patient:
-        contexte_patient += f"Ã‚ge : {data.age_patient} ans. "
+        contexte_patient += f"Âge : {data.age_patient} ans. "
     if data.sport:
-        contexte_patient += f"ActivitÃ© sportive : {data.sport}. "
+        contexte_patient += f"Activité sportive : {data.sport}. "
 
     # 4. Construire le prompt clinique enrichi
-    prompt = f"""Tu es un podologue-orthÃ©siste clinicien expert en biomÃ©canique du pied et en posturologie.
-Tu analyses des donnÃ©es issues d'un examen postural photographique assistÃ© par IA (MediaPipe Pose).
+    prompt = f"""Tu es un podologue-orthésiste clinicien expert en biomécanique du pied et en posturologie.
+Tu analyses des données issues d'un examen postural photographique assisté par IA (MediaPipe Pose).
 
 {'CONTEXTE PATIENT : ' + contexte_patient if contexte_patient else ''}
 
-VUE ANALYSÃ‰E : {data.vue.upper()} ({'Vue de face' if data.vue == 'front' else 'Vue de dos' if data.vue == 'back' else 'Vue de profil'})
+VUE ANALYSÉE : {data.vue.upper()} ({'Vue de face' if data.vue == 'front' else 'Vue de dos' if data.vue == 'back' else 'Vue de profil'})
 
 MESURES BRUTES :
-{chr(10).join([f"  - {k} : {v}Â°" for k, v in data.mesures.items() if isinstance(v, (int, float))])}
+{chr(10).join([f"  - {k} : {v}°" for k, v in data.mesures.items() if isinstance(v, (int, float))])}
 
-INTERPRÃ‰TATIONS (basÃ©es sur normes Smekens, Goldcher, Perrier) :
+INTERPRÉTATIONS (basées sur normes Smekens, Goldcher, Perrier) :
 {chr(10).join([f"  - {k} : {v.get('message', '')} [{v.get('statut', '')}]" for k, v in interpretations.items()])}
 
-ANALYSE DES COMPENSATIONS (hiÃ©rarchie Avagnina) :
+ANALYSE DES COMPENSATIONS (hiérarchie Avagnina) :
   Score de compensation : {analyse_comp['score_compensation']}/100
-  StratÃ©gie posturale : {analyse_comp['strategie_posturale']['description']}
-  Compensations dÃ©tectÃ©es ({analyse_comp['nombre_compensations']}) :
+  Stratégie posturale : {analyse_comp['strategie_posturale']['description']}
+  Compensations détectées ({analyse_comp['nombre_compensations']}) :
 {chr(10).join([f"  - [Rang {c['rang']}] {c['zone']} : {c.get('chaine', c['message'])}" for c in analyse_comp['alertes_prioritaires'] + analyse_comp['compensations_detectees']])}
 
-RECOMMANDATIONS PRÃ‰LIMINAIRES :
+RECOMMANDATIONS PRÉLIMINAIRES :
 {chr(10).join([f"  [{r['priorite'].upper()}] {r['type']} : {r['texte']}" for r in recommandations])}
 
 ---
-RÃ©dige une synthÃ¨se clinique structurÃ©e et professionnelle en franÃ§ais (250 mots maximum) comprenant :
-1. Un rÃ©sumÃ© des trouvailles principales de cette vue
-2. L'interprÃ©tation des compensations dans le contexte de la hiÃ©rarchie clinique (Ã©quin â†’ avant-pied â†’ arriÃ¨re-pied)
-3. Les risques fonctionnels identifiÃ©s
-4. Les orientations thÃ©rapeutiques prioritaires
+Rédige une synthèse clinique structurée et professionnelle en français (250 mots maximum) comprenant :
+1. Un résumé des trouvailles principales de cette vue
+2. L'interprétation des compensations dans le contexte de la hiérarchie clinique (équin → avant-pied → arrière-pied)
+3. Les risques fonctionnels identifiés
+4. Les orientations thérapeutiques prioritaires
 
-Utilise un vocabulaire podologique prÃ©cis. Rappelle que cette analyse est un outil d'aide Ã  la dÃ©cision et ne remplace pas l'examen clinique direct."""
+Utilise un vocabulaire podologique précis. Rappelle que cette analyse est un outil d'aide à la décision et ne remplace pas l'examen clinique direct."""
 
     message = client.messages.create(
         model="claude-sonnet-4-6",
@@ -255,7 +255,7 @@ Utilise un vocabulaire podologique prÃ©cis. Rappelle que cette analyse est un 
 @app.post("/api/rapport_complet")
 def rapport_complet(data: RapportRequest):
     """
-    GÃ©nÃ¨re un rapport clinique complet multi-vues.
+    Génère un rapport clinique complet multi-vues.
     """
     client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
@@ -276,48 +276,48 @@ def rapport_complet(data: RapportRequest):
     if data.taille_patient:
         contexte += f"Taille : {data.taille_patient} cm. "
     if data.age_patient:
-        contexte += f"Ã‚ge : {data.age_patient} ans. "
+        contexte += f"Âge : {data.age_patient} ans. "
     if data.sport:
-        contexte += f"ActivitÃ© : {data.sport}. "
+        contexte += f"Activité : {data.sport}. "
     if data.plainte_principale:
         contexte += f"Plainte principale : {data.plainte_principale}."
 
-    prompt = f"""Tu es un podologue expert en biomÃ©canique et posturologie clinique.
-Tu rÃ©diges un rapport clinique complet basÃ© sur un examen postural multi-vues assistÃ© par IA.
+    prompt = f"""Tu es un podologue expert en biomécanique et posturologie clinique.
+Tu rédiges un rapport clinique complet basé sur un examen postural multi-vues assisté par IA.
 
-PATIENT : {contexte if contexte else 'Non renseignÃ©'}
+PATIENT : {contexte if contexte else 'Non renseigné'}
 
 ANALYSE GLOBALE MULTI-VUES :
-  Score biomÃ©canique global : {analyse_globale['score_compensation']}/100
+  Score biomécanique global : {analyse_globale['score_compensation']}/100
   {analyse_globale['interpretation_globale']}
-  StratÃ©gie posturale : {analyse_globale['strategie_posturale']['description']} (probabilitÃ© : {int(analyse_globale['strategie_posturale']['probabilite']*100)}%)
+  Stratégie posturale : {analyse_globale['strategie_posturale']['description']} (probabilité : {int(analyse_globale['strategie_posturale']['probabilite']*100)}%)
 
-COMPENSATIONS PAR ORDRE DE PRIORITÃ‰ (Avagnina) :
-{chr(10).join([f"  [{c['rang']}] {c['zone']} â€” {c.get('chaine', c['message'])} [{c['severite']}]" for c in analyse_globale['alertes_prioritaires'] + analyse_globale['compensations_detectees']])}
+COMPENSATIONS PAR ORDRE DE PRIORITÉ (Avagnina) :
+{chr(10).join([f"  [{c['rang']}] {c['zone']} — {c.get('chaine', c['message'])} [{c['severite']}]" for c in analyse_globale['alertes_prioritaires'] + analyse_globale['compensations_detectees']])}
 
 RECOMMANDATIONS :
 {chr(10).join([f"  [{r['priorite'].upper()}] {r['texte']}" for r in recommandations])}
 
 ---
-RÃ©dige un rapport clinique complet et structurÃ© en franÃ§ais avec les sections suivantes :
+Rédige un rapport clinique complet et structuré en français avec les sections suivantes :
 
-## SYNTHÃˆSE EXÃ‰CUTIVE
-(3-4 phrases rÃ©sumant les points clÃ©s)
+## SYNTHÈSE EXÉCUTIVE
+(3-4 phrases résumant les points clés)
 
 ## ANALYSE SEGMENTAIRE
-(Pied et cheville / Genou / Bassin et rachis / Ã‰paules et cervical)
+(Pied et cheville / Genou / Bassin et rachis / Épaules et cervical)
 
-## CHAÃŽNES DE COMPENSATION
-(Description des chaÃ®nes ascendantes et descendantes identifiÃ©es)
+## CHAÎNES DE COMPENSATION
+(Description des chaînes ascendantes et descendantes identifiées)
 
 ## RISQUES FONCTIONNELS
-(Risques immÃ©diats et Ã  long terme)
+(Risques immédiats et à long terme)
 
-## RECOMMANDATIONS THÃ‰RAPEUTIQUES
-(OrthÃ¨ses / KinÃ©sithÃ©rapie / Examens complÃ©mentaires / Suivi)
+## RECOMMANDATIONS THÉRAPEUTIQUES
+(Orthèses / Kinésithérapie / Examens complémentaires / Suivi)
 
-Sois prÃ©cis, professionnel et basÃ© sur les donnÃ©es fournies.
-Rappelle en fin de rapport que cet outil est une aide Ã  la dÃ©cision clinique."""
+Sois précis, professionnel et basé sur les données fournies.
+Rappelle en fin de rapport que cet outil est une aide à la décision clinique."""
 
     message = client.messages.create(
         model="claude-sonnet-4-6",
@@ -473,64 +473,6 @@ Regles :
             "confiance": result.get("confiance", "moyenne"),
         }
 
-    except json.JSONDecodeError:
-        raise HTTPException(status_code=500, detail="Erreur parsing JSON Groq")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur Groq Vision: {str(e)}")
-
-class EmpreinteRequest(BaseModel):
-    image_base64: str
-    cote: str
-
-@app.post("/api/analyser-empreinte")
-async def analyser_empreinte(req: EmpreinteRequest):
-    api_key = os.getenv("GROQ_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="GROQ_API_KEY non definie")
-    image_data = req.image_base64
-    if "," in image_data:
-        image_data = image_data.split(",")[1]
-    prompt = f"""Tu es un podologue expert en analyse d empreinte plantaire.
-Analyse cette empreinte plantaire du pied {req.cote} et reponds UNIQUEMENT en JSON valide sans backticks ni commentaires.
-{{
-  "typeVoute": "plate" | "normale" | "creuse" | "tres-creuse",
-  "surfaceMedio": 0,
-  "scorePronation": 0,
-  "largeurAvantPied": 0.0,
-  "zonesAppui": [
-    {{"zone": "talon", "pourcentage": 0, "intensite": 0}},
-    {{"zone": "medio", "pourcentage": 0, "intensite": 0}},
-    {{"zone": "avant-pied", "pourcentage": 0, "intensite": 0}},
-    {{"zone": "orteils", "pourcentage": 0, "intensite": 0}}
-  ],
-  "observations": "description courte",
-  "confiance": "haute" | "moyenne" | "faible"
-}}
-typeVoute : plate si large au centro, normale si isthme present, creuse si isthme fin, tres-creuse si quasi absent.
-surfaceMedio : % surface medio-pied 0-100. scorePronation : -10 a +10. largeurAvantPied : ratio 0.5-2.0. pourcentages totalisent 100."""
-    try:
-        client = Groq(api_key=api_key)
-        response = client.chat.completions.create(
-            model="meta-llama/llama-4-scout-17b-16e-instruct",
-            max_tokens=500,
-            messages=[{"role": "user", "content": [
-                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{image_data}"}},
-                {"type": "text", "text": prompt}
-            ]}]
-        )
-        text = response.choices[0].message.content
-        clean = text.replace("```json", "").replace("```", "").strip()
-        result = json.loads(clean)
-        return {
-            "cote": req.cote,
-            "typeVoute": result.get("typeVoute", "normale"),
-            "surfaceMedio": result.get("surfaceMedio", 0),
-            "scorePronation": result.get("scorePronation", 0),
-            "largeurAvantPied": result.get("largeurAvantPied", 1.0),
-            "zonesAppui": result.get("zonesAppui", []),
-            "observations": result.get("observations", ""),
-            "confiance": result.get("confiance", "moyenne"),
-        }
     except json.JSONDecodeError:
         raise HTTPException(status_code=500, detail="Erreur parsing JSON Groq")
     except Exception as e:
