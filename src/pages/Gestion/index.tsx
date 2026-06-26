@@ -5,7 +5,7 @@ import {
   ReceiptText, CalendarCheck, ScanLine, BookText, Shield,
   ArrowRight, Euro, FileSearch, BookOpen, ShieldCheck,
   RefreshCw, CheckCircle2, AlertCircle, MapPin, Save,
-  FileText, Zap,
+  FileText, Zap, Lock,
 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import { localPatients, planningConfig, type PlanningConfig } from "@/lib/localDb";
@@ -67,6 +67,15 @@ const SECTIONS = [
     question: "Suis-je en règle avec mes obligations ?",
     description: "Registre des traitements, journal d'audit et consentements patients.",
     color: { h: 0, s: 70, l: 50 },
+  },
+  {
+    path: "/securite",
+    icon: Lock,
+    accentIcon: ShieldCheck,
+    label: "Verrouillage",
+    question: "Comment protéger l'écran en mon absence ?",
+    description: "Code PIN et verrouillage automatique après inactivité (Cmd/Ctrl + L).",
+    color: { h: 245, s: 58, l: 51 },
   },
 ];
 

@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { PageTransition } from "@/components/ui/PageTransition";
+import AppLock from "@/components/AppLock";
 
 import Index from "./pages/Index";
 import Patients from "./pages/Patients";
@@ -23,6 +24,7 @@ import DailySummaryPage from "./pages/DailySummary";
 import CompliancePage from "./pages/settings/Compliance";
 import AuditLogPage from "./pages/settings/AuditLog";
 import ProcessingRegistryPage from "./pages/settings/ProcessingRegistry";
+import SecurityPage from "./pages/settings/Security";
 import ScanInboxPage from "./pages/scanning/ScanInbox";
 import AccountingDashboard from "./pages/accounting";
 import ExpensesPage from "./pages/accounting/Expenses";
@@ -60,7 +62,8 @@ const AppRoutes = () => {
   }
 
   return (
-    <PageTransition pageKey={location.pathname}>
+    <AppLock>
+      <PageTransition pageKey={location.pathname}>
       <Routes location={location}>
         <Route path="/auth" element={<Navigate to="/" replace />} />
         <Route path="/" element={<Index />} />
@@ -80,6 +83,7 @@ const AppRoutes = () => {
         <Route path="/conformite" element={<CompliancePage />} />
         <Route path="/conformite/audit" element={<AuditLogPage />} />
         <Route path="/conformite/registre" element={<ProcessingRegistryPage />} />
+        <Route path="/securite" element={<SecurityPage />} />
 
         <Route path="/scans" element={<ScanInboxPage />} />
 
@@ -106,7 +110,8 @@ const AppRoutes = () => {
         <Route path="/scan" element={<MobileScan />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-    </PageTransition>
+      </PageTransition>
+    </AppLock>
   );
 };
 
