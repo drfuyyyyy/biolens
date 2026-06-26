@@ -1,0 +1,764 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* === PALETTE CLINIQUE PREMIUM === */
+    /* Fond principal — bleu nuit médical profond */
+    --background: 240 6% 97%;
+    --foreground: 240 10% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 10%;
+
+    /* Cyan saphir — couleur signature clinique */
+    --primary: 245 58% 51%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 5% 92%;
+    --secondary-foreground: 240 10% 25%;
+
+    --muted: 240 5% 94%;
+    --muted-foreground: 240 5% 45%;
+
+    --accent: 245 58% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Alertes cliniques */
+    --destructive: 4 80% 54%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 68% 42%;
+    --success-foreground: 158 68% 10%;
+    --warning: 38 92% 52%;
+    --warning-foreground: 38 92% 10%;
+    --info: 210 80% 56%;
+
+    --border: 240 6% 86%;
+    --input: 240 6% 90%;
+    --ring: 245 58% 51%;
+
+    --radius: 0.625rem;
+
+    /* Sidebar */
+    --sidebar-background: 240 6% 95%;
+    --sidebar-foreground: 240 10% 25%;
+    --sidebar-primary: 245 58% 51%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 5% 90%;
+    --sidebar-accent-foreground: 240 10% 25%;
+    --sidebar-border: 240 6% 86%;
+    --sidebar-ring: 245 58% 51%;
+
+    /* === TOKENS VISUELS === */
+    --glow-primary: 245 58% 51%;
+    --glow-success: 158 68% 42%;
+    --glow-warning: 38 92% 52%;
+    --glow-danger: 4 80% 54%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(245 58% 51%), hsl(255 60% 60%));
+    --gradient-accent: linear-gradient(135deg, hsl(255 60% 60%), hsl(245 58% 51%));
+    --gradient-dark: linear-gradient(180deg, hsl(240 6% 97%), hsl(240 5% 94%));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(240 6% 98%));
+    --gradient-glass: linear-gradient(135deg, hsla(245 58% 51% / 0.04), hsla(245 58% 51% / 0.01));
+    --gradient-sidebar: linear-gradient(180deg, hsl(240 6% 95%), hsl(240 5% 92%));
+
+    /* Ombres */
+    --shadow-glow: 0 0 24px -6px hsl(245 58% 51% / 0.2);
+    --shadow-glow-lg: 0 0 48px -12px hsl(245 58% 51% / 0.25);
+    --shadow-card: 0 2px 16px -4px hsl(240 10% 20% / 0.1);
+    --shadow-elevated: 0 4px 32px -8px hsl(240 10% 20% / 0.15);
+    --shadow-inset: inset 0 1px 0 hsl(245 58% 51% / 0.05);
+
+    /* Typographie */
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+}
+
+@layer base {
+  * { @apply border-border; box-sizing: border-box; }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  ::selection {
+    background: hsl(245 58% 51% / 0.25);
+    color: hsl(196 90% 85%);
+  }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary) / 0.4); }
+}
+
+@layer components {
+
+  /* === PANNEAUX & SURFACES === */
+  .glass-panel {
+    background: var(--gradient-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid hsl(var(--border));
+  }
+
+  .card-clinical {
+    background: var(--gradient-card);
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-card), var(--shadow-inset);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card-clinical:hover {
+    border-color: hsl(var(--primary) / 0.25);
+    box-shadow: var(--shadow-card), var(--shadow-inset), 0 0 0 1px hsl(var(--primary) / 0.08);
+  }
+
+  .surface-raised {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-inset);
+  }
+
+  /* === BORDURES & LUEURS === */
+  .glow-border {
+    border: 1px solid hsl(var(--primary) / 0.3);
+    box-shadow: var(--shadow-glow);
+  }
+
+  .glow-border-subtle {
+    border: 1px solid hsl(var(--primary) / 0.15);
+    box-shadow: 0 0 16px -6px hsl(var(--primary) / 0.15);
+  }
+
+  .glow-text {
+    color: hsl(var(--primary));
+    text-shadow: 0 0 12px hsl(var(--primary) / 0.4);
+  }
+
+  /* === SCORES CLINIQUES === */
+  .score-excellent {
+    color: hsl(var(--success));
+    text-shadow: 0 0 10px hsl(var(--success) / 0.4);
+  }
+  .score-good {
+    color: hsl(var(--primary));
+    text-shadow: 0 0 10px hsl(var(--primary) / 0.4);
+  }
+  .score-moderate {
+    color: hsl(var(--warning));
+    text-shadow: 0 0 10px hsl(var(--warning) / 0.4);
+  }
+  .score-poor {
+    color: hsl(var(--destructive));
+    text-shadow: 0 0 10px hsl(var(--destructive) / 0.4);
+  }
+
+  /* === TYPOGRAPHIE CLINIQUE === */
+  .data-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .data-value {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: hsl(var(--foreground));
+  }
+
+  .clinical-heading {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+
+  /* === BADGES CLINIQUES === */
+  .badge-severity-low {
+    background: hsl(var(--success) / 0.12);
+    color: hsl(var(--success));
+    border: 1px solid hsl(var(--success) / 0.25);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+  }
+
+  .badge-severity-moderate {
+    background: hsl(var(--warning) / 0.12);
+    color: hsl(var(--warning));
+    border: 1px solid hsl(var(--warning) / 0.25);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+  }
+
+  .badge-severity-high {
+    background: hsl(var(--destructive) / 0.12);
+    color: hsl(var(--destructive));
+    border: 1px solid hsl(var(--destructive) / 0.25);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 3px;
+  }
+
+  /* === INPUTS CLINIQUES === */
+  .input-clinical {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    background: hsl(var(--input));
+    border: 1px solid hsl(var(--border));
+    border-radius: calc(var(--radius) - 2px);
+    color: hsl(var(--foreground));
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
+  }
+
+  .input-clinical:focus {
+    border-color: hsl(var(--primary) / 0.6);
+    box-shadow: 0 0 0 3px hsl(var(--primary) / 0.08);
+  }
+
+  .input-clinical::placeholder { color: hsl(var(--muted-foreground)); }
+
+  /* === BOUTONS === */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    border: none;
+    border-radius: var(--radius);
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px hsl(var(--primary) / 0.3), var(--shadow-inset);
+  }
+
+  .btn-primary:hover {
+    background: hsl(196 90% 52%);
+    box-shadow: 0 4px 16px hsl(var(--primary) / 0.35), var(--shadow-inset);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 0.825rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-ghost:hover {
+    background: hsl(var(--muted) / 0.8);
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--border));
+  }
+
+  .btn-ghost.active {
+    background: hsl(var(--primary) / 0.12);
+    color: hsl(var(--primary));
+    border-color: hsl(var(--primary) / 0.25);
+  }
+
+  /* === DIVIDERS === */
+  .divider-clinical {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    margin: 0;
+  }
+
+  /* === ALERTES === */
+  .alert-clinical {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    border-left: 3px solid;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .alert-clinical.info {
+    background: hsl(var(--info) / 0.08);
+    border-color: hsl(var(--info));
+    color: hsl(var(--foreground));
+  }
+
+  .alert-clinical.warning {
+    background: hsl(var(--warning) / 0.08);
+    border-color: hsl(var(--warning));
+    color: hsl(var(--foreground));
+  }
+
+  .alert-clinical.critical {
+    background: hsl(var(--destructive) / 0.08);
+    border-color: hsl(var(--destructive));
+    color: hsl(var(--foreground));
+  }
+
+  .alert-clinical.success {
+    background: hsl(var(--success) / 0.08);
+    border-color: hsl(var(--success));
+    color: hsl(var(--foreground));
+  }
+
+  /* === LIGNE DE SCAN === */
+  .scan-line {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scan-line::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.7), transparent);
+    animation: scanline 3.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* === INDICATEUR LIVE === */
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: hsl(var(--success));
+    box-shadow: 0 0 0 0 hsl(var(--success) / 0.4);
+    animation: live-pulse 2s ease-out infinite;
+  }
+
+  /* === SÉPARATEUR DE SECTION === */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, hsl(var(--border)), transparent);
+  }
+
+  /* === GRILLE DE MÉTRIQUES === */
+  .metric-card {
+    background: hsl(var(--muted) / 0.5);
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    padding: 0.875rem 1rem;
+    transition: border-color 0.2s ease;
+  }
+
+  .metric-card:hover {
+    border-color: hsl(var(--primary) / 0.2);
+  }
+
+  /* === TABS CLINIQUES === */
+  .tab-clinical {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.875rem;
+    border-radius: calc(var(--radius) - 2px);
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: hsl(var(--muted-foreground));
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .tab-clinical:hover {
+    color: hsl(var(--foreground));
+    background: hsl(var(--muted) / 0.6);
+  }
+
+  .tab-clinical.active {
+    color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.1);
+    border-color: hsl(var(--primary) / 0.2);
+  }
+
+  /* === ANIMATIONS === */
+  @keyframes scanline {
+    0%, 100% { top: 0; opacity: 0; }
+    8% { opacity: 1; }
+    92% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+
+  @keyframes live-pulse {
+    0% { box-shadow: 0 0 0 0 hsl(var(--success) / 0.5); }
+    70% { box-shadow: 0 0 0 6px hsl(var(--success) / 0); }
+    100% { box-shadow: 0 0 0 0 hsl(var(--success) / 0); }
+  }
+
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slide-in-right {
+    from { opacity: 0; transform: translateX(16px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .animate-fade-in-up { animation: fade-in-up 0.4s ease-out forwards; }
+  .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+  .animate-slide-in-right { animation: slide-in-right 0.35s ease-out forwards; }
+
+  /* === PULSE GLOW === */
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 6px hsl(var(--primary) / 0.2); }
+    50% { box-shadow: 0 0 24px hsl(var(--primary) / 0.5); }
+  }
+
+  .pulse-glow { animation: pulse-glow 2.5s ease-in-out infinite; }
+
+  /* === SKELETON LOADING === */
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--secondary)) 50%,
+      hsl(var(--muted)) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+    border-radius: 4px;
+  }
+
+  /* === SÉPARATEUR VERTICAL === */
+  .vr {
+    width: 1px;
+    background: hsl(var(--border));
+    align-self: stretch;
+  }
+
+  /* === TOOLTIP === */
+  .tooltip-clinical {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    padding: 0.4rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: hsl(var(--foreground));
+    box-shadow: var(--shadow-card);
+    pointer-events: none;
+  }
+
+  /* === PROGRESS BAR === */
+  .progress-clinical {
+    height: 3px;
+    background: hsl(var(--muted));
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-clinical-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--gradient-primary);
+    transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* === STATUS PILLS === */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 100px;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .status-pill.active {
+    background: hsl(var(--success) / 0.12);
+    color: hsl(var(--success));
+    border: 1px solid hsl(var(--success) / 0.2);
+  }
+
+  .status-pill.pending {
+    background: hsl(var(--warning) / 0.12);
+    color: hsl(var(--warning));
+    border: 1px solid hsl(var(--warning) / 0.2);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   BIOLENS AI — AMÉLIORATIONS DESIGN v2.0
+   ═══════════════════════════════════════════ */
+
+@layer components {
+
+  /* Cartes avec hover subtil */
+  .card-hover {
+    transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .card-hover:hover {
+    transform: translateY(-1px);
+    border-color: hsl(245 58% 51% / 0.3) !important;
+    box-shadow: 0 8px 32px -8px hsl(245 58% 51% / 0.15);
+  }
+
+  /* Bouton primaire premium */
+  .btn-primary {
+    background: hsl(245 58% 51%);
+    color: white;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    padding: 0.6rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 16px -4px hsl(245 58% 51% / 0.4);
+  }
+  .btn-primary:hover {
+    background: hsl(196 90% 55%);
+    box-shadow: 0 4px 24px -4px hsl(245 58% 51% / 0.5);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* Bouton secondaire */
+  .btn-secondary {
+    background: hsl(240 5% 95%);
+    color: hsl(var(--muted-foreground));
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.625rem;
+    border: 1px solid hsl(var(--border));
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .btn-secondary:hover {
+    border-color: hsl(245 58% 51% / 0.3);
+    color: hsl(var(--foreground));
+  }
+
+  /* Inputs améliorés */
+  .input-clinical {
+    background: hsl(0 0% 100%);
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.625rem;
+    padding: 0.55rem 0.875rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: hsl(var(--foreground));
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+    width: 100%;
+  }
+  .input-clinical:focus {
+    border-color: hsl(245 58% 51% / 0.6);
+    box-shadow: 0 0 0 3px hsl(245 58% 51% / 0.08);
+  }
+  .input-clinical::placeholder { color: hsl(var(--muted-foreground) / 0.5); }
+
+  /* Section title */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, hsl(var(--border)), transparent);
+  }
+
+  /* Badge status */
+  .badge-clinical {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 100px;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Nuance panel */
+  .panel-subtle {
+    background: hsl(220 20% 7%);
+    border: 1px solid hsl(220 18% 13%);
+    border-radius: 0.875rem;
+  }
+
+  /* Transitions globales améliorées */
+  button, a, input, select {
+    transition: all 0.15s ease;
+  }
+
+  /* Focus visible amélioré */
+  :focus-visible {
+    outline: 2px solid hsl(245 58% 51% / 0.6);
+    outline-offset: 2px;
+  }
+
+  /* Scrollbar premium */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(220 18% 18%);
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: hsl(245 58% 51% / 0.3); }
+
+  /* Divider avec gradient */
+  .divider-gradient {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    border: none;
+  }
+
+  /* Score pill amélioré */
+  .score-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 100px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .score-pill.excellent {
+    background: hsl(158 68% 42% / 0.12);
+    color: hsl(158 68% 55%);
+    border: 1px solid hsl(158 68% 42% / 0.25);
+  }
+  .score-pill.moderate {
+    background: hsl(38 90% 52% / 0.12);
+    color: hsl(38 90% 60%);
+    border: 1px solid hsl(38 90% 52% / 0.25);
+  }
+  .score-pill.poor {
+    background: hsl(4 80% 54% / 0.12);
+    color: hsl(4 80% 65%);
+    border: 1px solid hsl(4 80% 54% / 0.25);
+  }
+
+  /* Animation entrée fluide */
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-slide-up { animation: slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+  /* Effet shimmer sur hover */
+  @keyframes shimmer-hover {
+    from { background-position: -200% center; }
+    to { background-position: 200% center; }
+  }
+
+  /* Fond page amélioré - légère texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 0%, hsl(245 58% 51% / 0.04), transparent),
+      radial-gradient(ellipse 60% 30% at 80% 100%, hsl(245 58% 51% / 0.04), transparent);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  main, header, footer { position: relative; z-index: 1; }
+}
