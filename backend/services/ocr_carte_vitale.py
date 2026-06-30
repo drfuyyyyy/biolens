@@ -60,8 +60,17 @@ def extraire_donnees_carte_vitale(image_bytes: bytes) -> dict:
                 "moteur_ocr": "apple_vision",
             }
 
-    img = pretraiter_image(image_bytes)
-    texte = pytesseract.image_to_string(img, lang="fra+eng")
+    try:
+        img = pretraiter_image(image_bytes)
+        texte = pytesseract.image_to_string(img, lang="fra+eng")
+    except Exception:
+        # OCR indisponible (ex. binaire Tesseract absent dans le build packagé) :
+        # dégradation propre plutôt que crash.
+        return {
+            "nir": None, "nom": None, "prenom": None,
+            "confiance": "faible", "nir_valide": False,
+            "texte_brut": "", "moteur_ocr": "indisponible",
+        }
     nir = extraire_nir_depuis_texte(texte)
     if not nir:
         nir = None

@@ -22,6 +22,8 @@ from token_routes import router as token_router
 from forum_routes import router as forum_router
 from external_content_routes import router as external_router
 from cases_routes import router as cases_router
+from ortho_routes import router as ortho_router
+from billing_routes import router as billing_router
 from app_auth import app_token_guard
 
 import uuid
@@ -84,6 +86,8 @@ app.include_router(token_router)
 app.include_router(forum_router)
 app.include_router(external_router)
 app.include_router(cases_router)
+app.include_router(ortho_router)
+app.include_router(billing_router)
 
 
 # ── MODÈLES DE DONNÉES ──────────────────────────────────────────────────────

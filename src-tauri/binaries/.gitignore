@@ -1,0 +1,4 @@
+# Le sidecar backend (biolens-backend-<target-triple>.exe) est généré en CI
+# par PyInstaller, jamais commité.
+*
+!.gitignore

@@ -7,6 +7,9 @@ import { ElementSemelle, Semelle, TypeElement } from "../types";
 import { getDimensionsSemelle, COULEURS_ELEMENTS, LABELS_ELEMENTS, genererElementsDepuisBilan, creerFormeSemelle } from "../moteur/moteurConception";
 import { FormeElement } from "./FormesElements";
 import { BibliothequeStructures } from "./BibliothequeStructures";
+import { LatticeAtelier } from "./LatticeAtelier";
+import { useVerrou } from "./VerrouFabrication";
+import { toast } from "sonner";
 
 // ================================================================
 // GEOMETRIES 3D DES ELEMENTS
@@ -503,15 +506,54 @@ const RecapClinique: React.FC<{ consultation: any }> = ({ consultation }) => {
 };
 
 // ================================================================
+// APERÇU — récap des deux semelles + export
+// ================================================================
+const ApercuConception: React.FC<{ consultation: any; onExport: (s: Semelle) => void }> = ({ consultation, onExport }) => {
+  const sides: { label: string; semelle: Semelle }[] = [
+    { label: "Pied gauche", semelle: consultation.semelleGauche },
+    { label: "Pied droit", semelle: consultation.semelleDroit },
+  ];
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+      {sides.map(({ label, semelle }) => (
+        <div key={label} style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "#0F172A", marginBottom: 6 }}>{label}</div>
+          <div style={{ fontSize: 12, color: "#64748B", marginBottom: 10 }}>
+            Pointure {semelle.pointure} · {semelle.elements.length} élément(s)
+          </div>
+          {semelle.elements.length === 0 ? (
+            <div style={{ fontSize: 12, color: "#94A3B8", marginBottom: 12 }}>Aucun élément posé.</div>
+          ) : (
+            <ul style={{ margin: "0 0 12px 0", paddingLeft: 16 }}>
+              {semelle.elements.map((el: ElementSemelle) => (
+                <li key={el.id} style={{ fontSize: 12, color: "#475569", marginBottom: 2 }}>{LABELS_ELEMENTS[el.type]}</li>
+              ))}
+            </ul>
+          )}
+          <button onClick={() => onExport(semelle)} style={{ padding: "8px 14px", background: "#0F172A", color: "#fff", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+            ⬇ Export STL (coque)
+          </button>
+        </div>
+      ))}
+      <div style={{ gridColumn: "1 / -1", padding: "12px 14px", background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 10, fontSize: 12, color: "#1E40AF" }}>
+        💡 Pour le devis chiffré et la commande de fabrication, passe à l'étape « Devis & fabrication ».
+      </div>
+    </div>
+  );
+};
+
+// ================================================================
 // COMPOSANT PRINCIPAL
 // ================================================================
 export const EtapeConception: React.FC = () => {
   const consultation = useBioLensStore((s) => s.getCurrentConsultation());
   const updateConsultation = useBioLensStore((s) => s.updateCurrentConsultation);
+  const verrou = useVerrou();
   const [coteCourant, setCoteCourant] = useState<"gauche" | "droit">("gauche");
   const [elementSelectionne, setElementSelectionne] = useState<string | null>(null);
   const [showModalAjout, setShowModalAjout] = useState(false);
   const [showBibliotheque, setShowBibliotheque] = useState(false);
+  const [sousOnglet, setSousOnglet] = useState<"elements" | "lattice" | "apercu">("lattice");
   const [iaAppliquee, setIaAppliquee] = useState(false);
   const [vueMode, setVueMode] = useState<"ensemble" | "dessus" | "perspective" | "profil">("ensemble");
 
@@ -542,11 +584,52 @@ export const EtapeConception: React.FC = () => {
     });
     setIaAppliquee(true); setElementSelectionne(null);
   };
+  // Copie TOUTE la conception du pied courant vers l'autre : données cliniques
+  // par côté (qui pilotent le lattice + le relief) ET éléments posés (miroités).
   const copier = () => {
-    const src = coteCourant === "gauche" ? consultation.semelleGauche : consultation.semelleDroit;
-    const destKey = coteCourant === "gauche" ? "semelleDroit" : "semelleGauche";
-    const destCote = coteCourant === "gauche" ? "droit" : "gauche";
-    updateConsultation({ [destKey]: { ...(coteCourant === "gauche" ? consultation.semelleDroit : consultation.semelleGauche), cote: destCote, elements: src.elements.map(el => ({ ...el, id: crypto.randomUUID(), x: 1 - el.x })) } });
+    const srcCote = coteCourant;
+    const destCote: "gauche" | "droit" = srcCote === "gauche" ? "droit" : "gauche";
+    const srcSemelle = srcCote === "gauche" ? consultation.semelleGauche : consultation.semelleDroit;
+    const destKey = destCote === "gauche" ? "semelleGauche" : "semelleDroit";
+    const destBase = destCote === "gauche" ? consultation.semelleGauche : consultation.semelleDroit;
+
+    const b = consultation.bilan;
+    const sc = srcCote === "gauche" ? "Gauche" : "Droit";
+    const dc = destCote === "gauche" ? "Gauche" : "Droit";
+    // Pathologie encodée par côté → la présence du côté dest devient celle du src.
+    const copyCote = (c: string): string => {
+      let g = c === "gauche" || c === "bilateral";
+      let d = c === "droit" || c === "bilateral";
+      if (srcCote === "gauche") d = g; else g = d;
+      return g && d ? "bilateral" : g ? "gauche" : d ? "droit" : "non";
+    };
+    const br = b as unknown as Record<string, unknown>;
+    const bilanPatch: Record<string, unknown> = {
+      [`typePied${dc}`]: br[`typePied${sc}`],
+      [`hauteurVoute${dc}`]: br[`hauteurVoute${sc}`],
+      [`valgus${dc}`]: br[`valgus${sc}`],
+      [`varus${dc}`]: br[`varus${sc}`],
+      [`angleMarche${dc}`]: br[`angleMarche${sc}`],
+      [`attaque${dc}`]: br[`attaque${sc}`],
+      [`appui${dc}`]: br[`appui${sc}`],
+      fasciitePlantaire: copyCote(b.fasciitePlantaire),
+      epineCalcaneenne: copyCote(b.epineCalcaneenne),
+      halluxValgus: copyCote(b.halluxValgus),
+      metatarsalgie: copyCote(b.metatarsalgie),
+      tendiniteAchille: copyCote(b.tendiniteAchille),
+      morton: { ...b.morton, cote: copyCote(b.morton.cote) },
+    };
+
+    updateConsultation({
+      bilan: { ...b, ...bilanPatch } as unknown as typeof b,
+      [destKey]: {
+        ...destBase,
+        cote: destCote,
+        elements: srcSemelle.elements.map((el) => ({ ...el, id: crypto.randomUUID(), x: 1 - el.x })),
+      },
+    });
+    setCoteCourant(destCote); // on bascule sur le pied copié pour le voir/régénérer
+    toast.success(`Conception copiée vers le pied ${destCote}`);
   };
 
   const elementActif = semelle.elements.find(el => el.id === elementSelectionne) || null;
@@ -578,8 +661,8 @@ export const EtapeConception: React.FC = () => {
             <button onClick={copier} style={{ padding: "9px 14px", background: "#EDE9FE", color: "#6366F1", border: "1px solid #DDD6FE", borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
               Copier {coteCourant === "gauche" ? "G→D" : "D→G"}
             </button>
-            <button onClick={() => exporterSTL(semelle)} style={{ padding: "9px 16px", background: "#0F172A", color: "#fff", border: "none", borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-              Export STL
+            <button onClick={() => verrou.garde(() => exporterSTL(semelle))} style={{ padding: "9px 16px", background: "#0F172A", color: "#fff", border: "none", borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+              {verrou.autorise ? "Export STL" : "🔒 Export STL"}
             </button>
             <button onClick={() => setShowBibliotheque(v => !v)} style={{ padding: "9px 14px", background: showBibliotheque ? "#FFFBEB" : "#ffffff", color: showBibliotheque ? "#7A5600" : "#0F1F3D", border: `1px solid ${showBibliotheque ? "#F3C66A" : "#CBD5E1"}`, borderRadius: 9, fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
               {showBibliotheque ? "Masquer structures" : "Voir structures"}
@@ -587,7 +670,36 @@ export const EtapeConception: React.FC = () => {
           </div>
         </div>
 
-        {showBibliotheque && (
+        {/* Sous-onglets : Lattice (principal) + Aperçu à gauche ; Éléments en
+            mode « avancé », repoussé à droite et discret. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 16, borderBottom: "1px solid #E2E8F0" }}>
+          {([
+            { id: "lattice", label: "Lattice" },
+            { id: "apercu", label: "Aperçu" },
+          ] as const).map(t => (
+            <button key={t.id} onClick={() => setSousOnglet(t.id)}
+              style={{
+                padding: "10px 18px", border: "none", background: "transparent", cursor: "pointer",
+                fontSize: 13, fontWeight: 700, marginBottom: -1,
+                color: sousOnglet === t.id ? "#6366F1" : "#64748B",
+                borderBottom: sousOnglet === t.id ? "2px solid #6366F1" : "2px solid transparent",
+              }}>
+              {t.label}
+            </button>
+          ))}
+          <button onClick={() => setSousOnglet("elements")}
+            title="Pose manuelle des éléments (talonnette, coins, BRC…)"
+            style={{
+              marginLeft: "auto", padding: "8px 14px", border: "none", background: "transparent", cursor: "pointer",
+              fontSize: 12, fontWeight: 600, marginBottom: -1,
+              color: sousOnglet === "elements" ? "#6366F1" : "#94A3B8",
+              borderBottom: sousOnglet === "elements" ? "2px solid #6366F1" : "2px solid transparent",
+            }}>
+            ⚙ Éléments (avancé)
+          </button>
+        </div>
+
+        {showBibliotheque && sousOnglet === "elements" && (
           <div className="blv2-conception-library">
             <BibliothequeStructures />
           </div>
@@ -595,6 +707,7 @@ export const EtapeConception: React.FC = () => {
 
         <RecapClinique consultation={consultation}/>
 
+        {sousOnglet === "elements" && (<>
         <div className="blv2-workbench-toolbar">
           <div className="blv2-workbench-group">
             {(["gauche", "droit"] as const).map(c => (
@@ -692,8 +805,32 @@ export const EtapeConception: React.FC = () => {
             />
           )}
         </div>
+        </>)}
+
+        {sousOnglet === "lattice" && (
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              {(["gauche", "droit"] as const).map(c => (
+                <button key={c} onClick={() => setCoteCourant(c)} style={{
+                  padding: "7px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
+                  background: coteCourant === c ? "#6366F1" : "#F8FAFC", color: coteCourant === c ? "#fff" : "#475569",
+                  border: `1.5px solid ${coteCourant === c ? "transparent" : "#E2E8F0"}`,
+                }}>Pied {c === "gauche" ? "gauche" : "droit"}</button>
+              ))}
+            </div>
+            <p style={{ margin: "0 0 6px 0", fontSize: 12, color: "#64748B" }}>
+              Structure interne gyroïde à densité variable, adaptée au bilan. Génère l'aperçu 3D puis exporte le STL imprimable.
+            </p>
+            <LatticeAtelier semelle={semelle} cote={coteCourant} />
+          </div>
+        )}
+
+        {sousOnglet === "apercu" && (
+          <ApercuConception consultation={consultation} onExport={(s) => verrou.garde(() => exporterSTL(s))} />
+        )}
       </div>
       {showModalAjout && <ModalAjout onAdd={addElement} onClose={() => setShowModalAjout(false)}/>}
+      {verrou.modal}
     </div>
   );
 };

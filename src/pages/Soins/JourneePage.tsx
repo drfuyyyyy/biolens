@@ -99,6 +99,7 @@ const emptyPatient = {
   ville: "",
   lieu: "cabinet" as Lieu,
   acte: "soin" as ActeSoin,
+  diabetique: false,
   is_confrere: false,
   prescripteur: null as "certif" | "lib" | null,
 };
@@ -350,6 +351,15 @@ const JourneePage = () => {
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [patientForm, setPatientForm] = useState(() => createPatientTemplate(date));
   const [quickMontant, setQuickMontant] = useState(() => getDefaultMontantFromForm(createPatientTemplate(date)));
+  const [showSugg, setShowSugg] = useState(false);
+  // Suggestions de patients déjà créés, pendant la saisie nom/prénom (anti-doublon).
+  const creationSuggestions = useMemo(() => {
+    const q = `${patientForm.nom} ${patientForm.prenom}`.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return patients
+      .filter((p) => p.actif !== false && `${p.nom} ${p.prenom || ""}`.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [patients, patientForm.nom, patientForm.prenom]);
   const [savingIds, setSavingIds] = useState<Set<number>>(new Set());
   const [filtreJournee, setFiltreJournee] = useState<FiltreJournee>("tous");
   const [modeFinJournee, setModeFinJournee] = useState(false);
@@ -2585,15 +2595,39 @@ const JourneePage = () => {
 
           <form onSubmit={createPatientAndSoin} className="grid gap-3 xl:grid-cols-[1fr_150px_190px_220px_auto]">
             <div className="grid gap-2 md:grid-cols-4">
-              <input
-                value={patientForm.nom}
-                onChange={(event) => setPatientForm((form) => ({ ...form, nom: event.target.value }))}
-                placeholder="Nom"
-                className={inputClass}
-              />
+              <div className="relative">
+                <input
+                  value={patientForm.nom}
+                  onChange={(event) => { setPatientForm((form) => ({ ...form, nom: event.target.value })); setShowSugg(true); }}
+                  onFocus={() => setShowSugg(true)}
+                  onBlur={() => setTimeout(() => setShowSugg(false), 150)}
+                  placeholder="Nom"
+                  className={`${inputClass} w-full`}
+                />
+                {showSugg && creationSuggestions.length > 0 && (
+                  <div className="absolute left-0 top-full z-50 mt-1 w-[340px] max-w-[90vw] overflow-hidden rounded-md border border-input bg-background shadow-lg">
+                    <div className="border-b border-input px-3 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                      Patients déjà créés
+                    </div>
+                    {creationSuggestions.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onMouseDown={(event) => { event.preventDefault(); setShowSugg(false); addPatientToDay(p, "Patient existant ajouté à la journée"); }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted"
+                      >
+                        <span className="font-medium">{p.nom} {p.prenom}</span>
+                        <span className="truncate text-xs text-muted-foreground">{[p.ville, p.tel].filter(Boolean).join(" · ")}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <input
                 value={patientForm.prenom}
-                onChange={(event) => setPatientForm((form) => ({ ...form, prenom: event.target.value }))}
+                onChange={(event) => { setPatientForm((form) => ({ ...form, prenom: event.target.value })); setShowSugg(true); }}
+                onFocus={() => setShowSugg(true)}
+                onBlur={() => setTimeout(() => setShowSugg(false), 150)}
                 placeholder="Prenom"
                 className={inputClass}
               />

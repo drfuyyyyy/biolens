@@ -35,6 +35,7 @@ _PUBLIC_EXACT = {
     "/redoc",
     "/openapi.json",
     "/favicon.ico",
+    "/api/billing/webhook",  # appelé par Stripe (sans token applicatif)
 }
 _PUBLIC_PREFIXES = ("/scan-sessions", "/auth")
 

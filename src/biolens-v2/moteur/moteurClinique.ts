@@ -15,7 +15,7 @@ export interface ElementPropose {
   elementId: string;           // ex: "support_voute", "talonnette"
   nom: string;
   cote: CoteSemelle;
-  parametres: Record<string, number | string>;
+  parametres: Record<string, number | string | boolean>;
   justification: string;
   regleSource: string;         // ex: "R2"
   conception?: ElementConception;
@@ -38,7 +38,7 @@ export interface Conflit {
   libelle: string;
   propositions: {
     regle: string;
-    parametres: Record<string, number | string>;
+    parametres: Record<string, number | string | boolean>;
     justification: string;
   }[];
 }

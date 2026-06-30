@@ -41,6 +41,10 @@ export interface LocalPatient {
   created_at: string;
   analysis_count?: number;
   last_analysis?: string | null;
+  // Champs partagés avec l'atelier Orthèses (identité patient unifiée).
+  phone?: string;
+  age?: number | null;
+  activity_type?: string; // type d'activité normalisé (ville|sport|…) pour le moteur clinique
 }
 
 const KEY = "biolens_patients";
@@ -395,6 +399,16 @@ export const localPatients = {
     all[idx] = { ...all[idx], ...data };
     save(all);
     return all[idx];
+  },
+
+  // Crée ou met à jour en conservant l'id fourni (identité unifiée Orthèses).
+  upsert(patient: LocalPatient): LocalPatient {
+    const all = load();
+    const idx = all.findIndex((p) => p.id === patient.id);
+    if (idx === -1) all.push(patient);
+    else all[idx] = { ...all[idx], ...patient };
+    save(all);
+    return patient;
   },
 
   delete(id: string): void {

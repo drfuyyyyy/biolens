@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
-import { Search, X, User } from "lucide-react";
+import { Search, X, User, Footprints } from "lucide-react";
 import { localPatients, type LocalPatient } from "@/lib/localDb";
 import BiolJar from "./BiolOrb";
 
@@ -43,10 +43,13 @@ const IconForum = () => (
   </svg>
 );
 
+const IconOrthese = () => <Footprints size={18} strokeWidth={2} />;
+
 const NAV_ITEMS = [
-  { path: "/",         Icon: IconHome,     label: "Accueil",  color: "#6366f1", exact: true  },
-  { path: "/patients", Icon: IconPatients, label: "Dossiers", color: "#10b981", exact: false },
-  { path: "/soins",    Icon: IconPlanning, label: "Planning", color: "#f43f5e", exact: false },
+  { path: "/",            Icon: IconHome,     label: "Accueil",  color: "#6366f1", exact: true  },
+  { path: "/patients",    Icon: IconPatients, label: "Dossiers", color: "#10b981", exact: false },
+  { path: "/biolens-v2",  Icon: IconOrthese,  label: "Orthèses", color: "#14b8a6", exact: false },
+  { path: "/soins",       Icon: IconPlanning, label: "Planning", color: "#f43f5e", exact: false },
   { path: "/forum",    Icon: IconForum,    label: "Forum",    color: "#f59e0b", exact: false },
   { path: "/token",    Icon: IconToken,    label: "BIOL",     color: "#a78bfa", exact: false },
   { path: "/gestion",  Icon: IconGestion,  label: "Gestion",  color: "#64748b", exact: false },

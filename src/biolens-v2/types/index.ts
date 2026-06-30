@@ -82,6 +82,7 @@ export interface Bilan {
   varusGauche: number;
   varusDroit: number;
   asymetriePieds: boolean;
+  asymetrieNotable?: boolean;
 
   // Mesures
   ilmiMm: number;             // positif = jambe G plus courte
@@ -113,6 +114,7 @@ export interface Bilan {
   appuiGauche: AppuiMarche | null;
   appuiDroit: AppuiMarche | null;
   propulsion: Propulsion | null;
+  propulsionGlobale?: Propulsion | "";
 
   // HypothÃ¨ses du podologue (texte libre)
   hypotheses: string;
@@ -197,6 +199,11 @@ export interface Consultation {
   // Ã‰tat du workflow
   etapeCourante: EtapeWorkflow;
   etapesValidees: EtapeWorkflow[];
+  // Monétisation : paire débloquée (export STL/spec + commande autorisés).
+  deverrouille?: boolean;
+  // Contour réel du pied extrait d'une photo (sinon contour générique).
+  contourGauche?: [number, number][];
+  contourDroit?: [number, number][];
 }
 
 // â”€â”€ Factory : consultation vierge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -286,6 +293,7 @@ export function createEmptyConsultation(patientId: string, pointure: number = 42
     analyseEmpreinte: null,
     etapeCourante: "patient",
     etapesValidees: [],
+    deverrouille: false,
   };
 }
 

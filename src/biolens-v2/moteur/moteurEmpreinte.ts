@@ -230,7 +230,7 @@ export async function analyserEmpreinte(base64: string, cote: "gauche" | "droit"
 
     const confiance = bbox.xMax - bbox.xMin > 50 && bbox.yMax - bbox.yMin > 100 ? "haute" : "moyenne";
 
-    if (confiance === "faible") {
+    if ((confiance as string) === "faible") {
       const groqResult = await analyserEmpreinteGroq(base64, cote);
       return groqResult;
     }
@@ -289,3 +289,59 @@ export function empreinteVersBilan(analyse: AnalyseEmpreinte): Record<string, an
 }
 
 
+
+// ================================================================
+// EXTRACTION DU CONTOUR REEL DU PIED (photo silhouette / tracé)
+// Renvoie un contour normalisé [nx, ny] (nx = largeur 0-1, ny = longueur
+// 0-1 avec talon ~0 et orteils ~1), même convention que CONTOUR_PIED.
+// L'image doit être une silhouette / un contour tracé du pied (pas
+// seulement l'encre de contact, qui creuserait la voûte).
+// ================================================================
+export async function extraireContourPied(base64: string): Promise<[number, number][] | null> {
+  const { ctx, width, height } = await imageToCanvas(base64);
+  const pixels = getPixels(ctx, width, height);
+  const bbox = detectBoundingBox(pixels, width, height);
+  const bw = bbox.xMax - bbox.xMin;
+  const bh = bbox.yMax - bbox.yMin;
+  if (bw < 20 || bh < 40) return null; // pas de forme exploitable
+
+  const N = 40;
+  const left: number[] = [];
+  const right: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const y = Math.round(bbox.yMin + (i / (N - 1)) * bh);
+    let lx = -1, rx = -1;
+    for (let x = bbox.xMin; x <= bbox.xMax; x++) {
+      const idx = (y * width + x) * 4;
+      if (isEmpreinte(pixels[idx], pixels[idx + 1], pixels[idx + 2])) {
+        if (lx < 0) lx = x;
+        rx = x;
+      }
+    }
+    if (lx < 0) { lx = bbox.xMin + bw / 2; rx = lx; } // ligne vide → centre
+    left.push(lx);
+    right.push(rx);
+  }
+
+  // lissage (moyenne mobile) pour un bord net
+  const smooth = (arr: number[]) => arr.map((_, i) => {
+    let s = 0, c = 0;
+    for (let d = -2; d <= 2; d++) { const j = i + d; if (j >= 0 && j < arr.length) { s += arr[j]; c++; } }
+    return s / c;
+  });
+  const L = smooth(left);
+  const R = smooth(right);
+
+  // orientation : l'avant-pied (plus large) doit finir en ny = 1
+  const wAt = (i: number) => R[i] - L[i];
+  const topW = wAt(2) + wAt(5);
+  const botW = wAt(N - 3) + wAt(N - 6);
+  const toesEnHaut = topW > botW;
+  const ny = (i: number) => { const t = i / (N - 1); return toesEnHaut ? 1 - t : t; };
+  const nx = (x: number) => (x - bbox.xMin) / bw;
+
+  const pts: [number, number][] = [];
+  for (let i = 0; i < N; i++) pts.push([nx(L[i]), ny(i)]);        // bord gauche, talon→orteils
+  for (let i = N - 1; i >= 0; i--) pts.push([nx(R[i]), ny(i)]);   // bord droit, retour
+  return pts;
+}

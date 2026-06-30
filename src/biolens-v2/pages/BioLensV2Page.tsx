@@ -1,41 +1,42 @@
 import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { ETAPES_LABELS, ETAPES_ORDRE, useBioLensStore } from "../store/bioLensStore";
-import { Zenn } from "../components/Zenn";
+import { ETAPES_LABELS, PHASES, useBioLensStore } from "../store/bioLensStore";
 import { AnimatedLines } from "@/components/ui/AnimatedLines";
 import {
   EtapePatient, EtapeBilan, EtapeValidation,
   EtapeConception, EtapeExport, EtapeEmpreinte,
 } from "../components/Etapes";
 import { isPatientValid } from "../components/EtapePatient";
+import { OrthesesHome } from "../components/OrthesesHome";
 import { EtapeWorkflow } from "../types";
 import AppHeader from "@/components/AppHeader";
 import "../styles/biolens-v2.css";
 
-const ZENN_MESSAGES: Record<EtapeWorkflow, string> = {
-  patient: "Salut ! Remplis l’identité du patient. Tu peux aussi charger un patient archivé via Archives.",
-  bilan: "3 modes à ta dispo : photo de ta feuille, brouillon libre, ou formulaire structuré. Tu peux mixer les 3 !",
-  validation: "Je vais analyser ton bilan avec les 52 règles cliniques et te proposer les éléments à placer.",
-  empreinte: "Capture l’empreinte plantaire pour affiner le positionnement des éléments.",
-  conception: "C’est l’atelier ! On pose les éléments sur la semelle en 3D, tu gardes la main.",
-  export: "Ta semelle est prête ! Plus qu’à exporter le STL pour ton Sidewinder X1.",
-};
-
 export const BioLensV2Page: React.FC = () => {
-  const navigate = useNavigate();
   const consultation = useBioLensStore((s) => s.getCurrentConsultation());
   const patient = useBioLensStore((s) => s.getCurrentPatient());
-  const createNewPatient = useBioLensStore((s) => s.createNewPatient);
-  const createNewConsultation = useBioLensStore((s) => s.createNewConsultation);
   const nextEtape = useBioLensStore((s) => s.nextEtape);
   const previousEtape = useBioLensStore((s) => s.previousEtape);
+  const hydrate = useBioLensStore((s) => s.hydrate);
+  const nouveauDossier = useBioLensStore((s) => s.nouveauDossier);
+  const ouvrirDossier = useBioLensStore((s) => s.ouvrirDossier);
 
-  useEffect(() => {
-    if (!consultation) {
-      const patientId = createNewPatient();
-      createNewConsultation(patientId);
-    }
-  }, [consultation, createNewPatient, createNewConsultation]);
+  const [view, setView] = React.useState<"home" | "workflow">("home");
+
+  // Charge les dossiers depuis le backend (SQLite) au montage.
+  useEffect(() => { void hydrate(); }, [hydrate]);
+
+  const handleNouveau = () => { nouveauDossier(); setView("workflow"); };
+  const handleOuvrir = async (patientId: string) => { await ouvrirDossier(patientId); setView("workflow"); };
+
+  // ── Accueil de l'onglet : liste des dossiers + nouveau dossier ──
+  if (view === "home") {
+    return (
+      <div className="blv2-shell" style={{ background: "hsl(240 6% 97%)", fontFamily: "'Inter', sans-serif", display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+        <AppHeader />
+        <OrthesesHome onNouveau={handleNouveau} onOuvrir={handleOuvrir} />
+      </div>
+    );
+  }
 
   if (!consultation) {
     return (
@@ -49,7 +50,6 @@ export const BioLensV2Page: React.FC = () => {
   }
 
   const etape = consultation.etapeCourante;
-  const zennMessage = ZENN_MESSAGES[etape];
 
   return (
     <div className="blv2-shell" style={{
@@ -66,12 +66,12 @@ export const BioLensV2Page: React.FC = () => {
         background: "#ffffff", borderBottom: "1px solid hsl(240 6% 88%)",
         padding: "10px 24px", display: "flex", alignItems: "center", gap: 12,
       }}>
-        <button onClick={() => navigate(-1)} style={{
-          width: 28, height: 28, borderRadius: 8,
+        <button onClick={() => setView("home")} style={{
+          height: 28, padding: "0 12px", borderRadius: 8,
           border: "1px solid hsl(240 6% 88%)", background: "#fff",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          cursor: "pointer", color: "hsl(240 5% 50%)", fontSize: 14,
-        }}>&#8592;</button>
+          display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+          cursor: "pointer", color: "hsl(240 5% 40%)", fontSize: 12, fontWeight: 600,
+        }}>&#8592; Accueil</button>
         {patient && (patient.nom || patient.prenom) && (
           <span style={{
             padding: "3px 10px", borderRadius: 999,
@@ -98,7 +98,7 @@ export const BioLensV2Page: React.FC = () => {
           <main className="blv2-main" style={{
             flex: 1,
             padding: "32px 24px",
-            maxWidth: 1200,
+            maxWidth: 1360,
             width: "100%",
             margin: "0 auto",
             boxSizing: "border-box",
@@ -120,8 +120,6 @@ export const BioLensV2Page: React.FC = () => {
           </main>
         </section>
       </div>
-
-      <ZennCorner message={zennMessage} />
     </div>
   );
 };
@@ -169,22 +167,36 @@ const WorkflowStepper: React.FC = () => {
   if (!consultation) return null;
 
   return (
-    <div className="blv2-inline-stepper" aria-label="Progression du workflow">
-      {ETAPES_ORDRE.map((step, index) => {
-        const active = step === consultation.etapeCourante;
-        const done = consultation.etapesValidees.includes(step);
-        return (
-          <button
-            key={step}
-            type="button"
-            className={`blv2-inline-step${active ? " is-active" : ""}${done ? " is-done" : ""}`}
-            onClick={() => goToEtape(step)}
-          >
-            <span>{done && !active ? "✓" : index + 1}</span>
-            <strong>{ETAPES_LABELS[step]}</strong>
-          </button>
-        );
-      })}
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }} aria-label="Progression du workflow">
+      {PHASES.map((phase, pi) => (
+        <div key={phase.id} style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+            <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase", color: "hsl(245 58% 51%)" }}>
+              {pi + 1}. {phase.label}
+            </span>
+            <div className="blv2-inline-stepper" style={{ display: "flex", gap: 4 }}>
+              {phase.etapes.map((step) => {
+                const active = step === consultation.etapeCourante;
+                const done = consultation.etapesValidees.includes(step);
+                return (
+                  <button
+                    key={step}
+                    type="button"
+                    className={`blv2-inline-step${active ? " is-active" : ""}${done ? " is-done" : ""}`}
+                    onClick={() => goToEtape(step)}
+                  >
+                    <span>{done && !active ? "✓" : "•"}</span>
+                    <strong>{ETAPES_LABELS[step]}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {pi < PHASES.length - 1 && (
+            <div style={{ width: 16, height: 2, background: "hsl(240 6% 85%)", marginBottom: 14 }} />
+          )}
+        </div>
+      ))}
     </div>
   );
 };
@@ -307,88 +319,6 @@ const SecondaryButton: React.FC<{ onClick: () => void; disabled?: boolean; child
     >
       {children}
     </button>
-  );
-};
-
-const ZennCorner: React.FC<{ message: string }> = ({ message }) => {
-  const [minimized, setMinimized] = React.useState(false);
-  const [messageKey, setMessageKey] = React.useState(0);
-
-  React.useEffect(() => {
-    setMessageKey(k => k + 1);
-  }, [message]);
-
-  return (
-    <div style={{
-      position: "fixed",
-      bottom: 24,
-      right: 24,
-      zIndex: 100,
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "flex-end",
-      gap: 12,
-    }}>
-      <button
-        onClick={() => setMinimized(!minimized)}
-        style={{
-          position: "absolute",
-          top: -8,
-          right: -8,
-          width: 24,
-          height: 24,
-          borderRadius: "50%",
-          background: "#ffffff",
-          border: "1px solid #E2E8F0",
-          fontSize: 10,
-          cursor: "pointer",
-          color: "#94A3B8",
-          zIndex: 2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          boxShadow: "0 2px 4px rgba(15, 23, 42, 0.05)",
-        }}
-        title={minimized ? "Afficher Zenn" : "Minimiser Zenn"}
-      >
-        {minimized ? "+" : "−"}
-      </button>
-
-      {!minimized && (
-        <div key={messageKey} style={{ animation: "zenn-appear 500ms ease-out" }}>
-          <Zenn message={message} size="medium" />
-        </div>
-      )}
-
-      {minimized && (
-        <button
-          onClick={() => setMinimized(false)}
-          style={{
-            width: 50, height: 50,
-            borderRadius: "50%",
-            background: "#6366F1",
-            border: "none",
-            cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(99, 102, 241, 0.3)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: "#ffffff",
-            fontSize: 20,
-          }}
-          title="Afficher Zenn"
-        >
-          Z
-        </button>
-      )}
-
-      <style>{`
-        @keyframes zenn-appear {
-          0% { opacity: 0; transform: translateY(20px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
-    </div>
   );
 };
 

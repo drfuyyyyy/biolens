@@ -14,7 +14,7 @@ export const EtapePatient: React.FC = () => {
   const selectPatient = useBioLensStore((s) => s.selectPatient);
   const createNewPatient = useBioLensStore((s) => s.createNewPatient);
   const createNewConsultation = useBioLensStore((s) => s.createNewConsultation);
-  const deletePatient = useBioLensStore((s) => s.deletePatient);
+  const supprimerDossierOrtho = useBioLensStore((s) => s.supprimerDossierOrtho);
 
   const [showArchives, setShowArchives] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -109,8 +109,8 @@ export const EtapePatient: React.FC = () => {
                   patient={p}
                   onLoad={() => handleLoadPatient(p.id)}
                   onDelete={() => {
-                    if (confirm(`Supprimer ${p.prenom} ${p.nom} et toutes ses consultations ?`)) {
-                      deletePatient(p.id);
+                    if (confirm(`Supprimer le dossier semelle de ${p.prenom} ${p.nom} ?\n(Le patient reste dans l'onglet Dossiers.)`)) {
+                      supprimerDossierOrtho(p.id);
                     }
                   }}
                 />

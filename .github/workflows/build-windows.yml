@@ -1,0 +1,62 @@
+name: Build Windows (.exe)
+
+# Déclenché à chaque tag de version (ex. v0.1.0). Aussi lançable à la main.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # nécessaire pour publier la Release
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ── 1) Backend → exécutable autonome (PyInstaller) ──
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances backend
+        run: pip install -r backend/requirements.txt
+
+      - name: Build du backend (PyInstaller --onefile)
+        run: pyinstaller --noconfirm --distpath build/backend backend/biolens-backend.spec
+
+      - name: Place le sidecar pour Tauri (suffixe target-triple requis)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
+          Copy-Item build/backend/biolens-backend.exe `
+            src-tauri/binaries/biolens-backend-x86_64-pc-windows-msvc.exe
+
+      # ── 2) Frontend + Tauri → installeur NSIS + Release ──
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Dépendances frontend
+        run: npm ci
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Build Tauri + publication Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # tauri build lance "npm run build" (beforeBuildCommand) puis bundle le
+          # frontend + le sidecar backend en un installeur NSIS.
+          args: --config src-tauri/tauri.windows.conf.json
+          tagName: ${{ github.ref_name }}
+          releaseName: "BioLens ${{ github.ref_name }}"
+          releaseDraft: true
+          prerelease: false

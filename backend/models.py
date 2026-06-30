@@ -351,3 +351,81 @@ class CaseVote(Base):
     __table_args__ = (
         UniqueConstraint("case_id", "author", name="uq_vote_case_author"),
     )
+
+
+# ── BioLens v2 — Atelier orthèses (dossiers patients + conception) ────────────
+# Stockage serveur (SQLite) des dossiers de conception de semelles, en
+# remplacement du localStorage (fragile, non chiffré, limité à ~5 Mo). L'id est
+# l'UUID généré côté frontend (crypto.randomUUID) pour une synchro idempotente.
+
+class OrthoPatient(Base):
+    __tablename__ = "ortho_patients"
+
+    id = Column(String, primary_key=True)            # UUID frontend
+    nom = Column(String, default="", nullable=False, index=True)
+    prenom = Column(String, default="", nullable=False)
+    age = Column(Integer, nullable=True)
+    telephone = Column(String, default="", nullable=False)
+    pointure = Column(Integer, nullable=True)
+    poids = Column(Integer, nullable=True)
+    taille = Column(Integer, nullable=True)
+    activite = Column(String, nullable=True)
+    actif = Column(Boolean, default=True, nullable=False, index=True)
+    date_creation = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    consultations = relationship(
+        "OrthoConsultation",
+        back_populates="patient",
+        cascade="all, delete-orphan",
+        order_by="OrthoConsultation.date",
+    )
+
+
+class OrthoConsultation(Base):
+    __tablename__ = "ortho_consultations"
+
+    id = Column(String, primary_key=True)            # UUID frontend
+    patient_id = Column(String, ForeignKey("ortho_patients.id"), nullable=False, index=True)
+    date = Column(DateTime, default=datetime.utcnow, nullable=False)
+    # Données cliniques volumineuses (bilan, semelles G/D, empreinte avec images
+    # base64, état du workflow) sérialisées en JSON — pas de quota localStorage.
+    payload_json = Column(Text, default="{}", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    patient = relationship("OrthoPatient", back_populates="consultations")
+
+
+class FabricationOrder(Base):
+    """Devis / commande de fabrication d'une paire de semelles (pont monétaire)."""
+    __tablename__ = "fabrication_orders"
+
+    id = Column(String, primary_key=True)
+    ortho_patient_id = Column(String, ForeignKey("ortho_patients.id"), nullable=True, index=True)
+    consultation_id = Column(String, ForeignKey("ortho_consultations.id"), nullable=True, index=True)
+    patient_label = Column(String, default="", nullable=False)
+    cote = Column(String, default="paire", nullable=False)          # gauche | droit | paire
+    mode_fabrication = Column(String, default="impression_3d", nullable=False)
+    statut = Column(String, default="devis", nullable=False, index=True)  # devis|commande|fabrication|livre|annule
+    prix = Column(Float, default=0.0, nullable=False)               # prix proposé au patient (€)
+    cout_matiere = Column(Float, default=0.0, nullable=False)       # coût estimé (€)
+    nb_elements = Column(Integer, default=0, nullable=False)
+    details_json = Column(Text, default="{}", nullable=False)       # résumé de la semelle
+    note = Column(Text, default="", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class Paiement(Base):
+    """Trace d'un paiement de déblocage de paire (Stripe ou simulation)."""
+    __tablename__ = "paiements"
+
+    id = Column(String, primary_key=True)
+    consultation_id = Column(String, nullable=True, index=True)
+    montant = Column(Float, nullable=False)
+    devise = Column(String, default="eur", nullable=False)
+    mode = Column(String, default="simulation", nullable=False)   # simulation | stripe
+    statut = Column(String, default="cree", nullable=False)        # cree | paye | echoue
+    stripe_session_id = Column(String, nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)

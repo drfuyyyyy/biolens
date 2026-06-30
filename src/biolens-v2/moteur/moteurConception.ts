@@ -164,18 +164,23 @@ export function genererElementsDepuisBilan(
   }
 
   // ── CORRECTIONS VALGUS/VARUS ────────────────────────────────────
-  if (valgus > 5) {
+  // ⚠️ Convention clinique unique (source de vérité : moteurClinique.ts, R9-R14) :
+  //   - valgus = arrière-pied en pronation  → coin SUPINATEUR (relève le bord interne)
+  //   - varus  = arrière-pied en supination → coin PRONATEUR  (relève le bord externe)
+  // Seuil aligné sur le moteur clinique (déclenchement dès 2°) pour éviter qu'un
+  // coin proposé en Validation n'apparaisse pas en Conception.
+  if (valgus >= 2) {
     const h = Math.min(valgus / 3, 6);
-    elements.push(makeElement("coin-pro-post", 0.5, 0.15, h, { angle: valgus, longueur: 38, largeur: 18 }));
+    elements.push(makeElement("coin-supi-post", 0.5, 0.15, h, { angle: valgus, longueur: 38, largeur: 18 }));
     if (valgus > 10) {
-      elements.push(makeElement("coin-pro-ant", 0.5, 0.72, h * 0.6, { angle: valgus * 0.5, longueur: 28, largeur: 12 }));
+      elements.push(makeElement("coin-supi-ant", 0.5, 0.72, h * 0.6, { angle: valgus * 0.5, longueur: 28, largeur: 12 }));
     }
   }
-  if (varus > 5) {
+  if (varus >= 2) {
     const h = Math.min(varus / 3, 6);
-    elements.push(makeElement("coin-supi-post", 0.5, 0.15, h, { angle: varus, longueur: 38, largeur: 18 }));
+    elements.push(makeElement("coin-pro-post", 0.5, 0.15, h, { angle: varus, longueur: 38, largeur: 18 }));
     if (varus > 10) {
-      elements.push(makeElement("coin-supi-ant", 0.5, 0.72, h * 0.6, { angle: varus * 0.5, longueur: 28, largeur: 12 }));
+      elements.push(makeElement("coin-pro-ant", 0.5, 0.72, h * 0.6, { angle: varus * 0.5, longueur: 28, largeur: 12 }));
     }
   }
 
