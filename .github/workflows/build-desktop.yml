@@ -1,4 +1,4 @@
-name: Build Windows (.exe)
+name: Build desktop (Windows .exe + macOS .dmg)
 
 # Déclenché à chaque tag de version (ex. v0.1.0). Aussi lançable à la main.
 on:
@@ -11,8 +11,21 @@ permissions:
   contents: write # nécessaire pour publier la Release
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            ext: ".exe"
+            tauri_conf: src-tauri/tauri.windows.conf.json
+          # macOS Intel (x86_64) : le .dmg tourne sur Intel ET Apple Silicon (Rosetta).
+          - os: macos-13
+            triple: x86_64-apple-darwin
+            ext: ""
+            tauri_conf: src-tauri/tauri.macos.conf.json
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -28,13 +41,13 @@ jobs:
         run: pyinstaller --noconfirm --distpath build/backend backend/biolens-backend.spec
 
       - name: Place le sidecar pour Tauri (suffixe target-triple requis)
-        shell: pwsh
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
-          Copy-Item build/backend/biolens-backend.exe `
-            src-tauri/binaries/biolens-backend-x86_64-pc-windows-msvc.exe
+          mkdir -p src-tauri/binaries
+          cp "build/backend/biolens-backend${{ matrix.ext }}" \
+             "src-tauri/binaries/biolens-backend-${{ matrix.triple }}${{ matrix.ext }}"
 
-      # ── 2) Frontend + Tauri → installeur NSIS + Release ──
+      # ── 2) Frontend + Tauri → installeur + Release ──
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -54,8 +67,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           # tauri build lance "npm run build" (beforeBuildCommand) puis bundle le
-          # frontend + le sidecar backend en un installeur NSIS.
-          args: --config src-tauri/tauri.windows.conf.json
+          # frontend + le sidecar backend (NSIS sous Windows, DMG sous macOS).
+          # Les deux jobs publient leurs fichiers dans la MÊME Release (par tag).
+          args: --config ${{ matrix.tauri_conf }}
           tagName: ${{ github.ref_name }}
           releaseName: "BioLens ${{ github.ref_name }}"
           releaseDraft: true

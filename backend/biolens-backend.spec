@@ -3,6 +3,7 @@
 # Construit depuis le dossier backend/ :  pyinstaller backend/biolens-backend.spec
 from PyInstaller.utils.hooks import collect_submodules, collect_all
 import os
+import sys
 
 backend_dir = SPECPATH  # dossier de ce .spec (= backend/)
 
@@ -51,6 +52,7 @@ exe = EXE(
     strip=False,
     upx=False,
     runtime_tmpdir=None,
-    console=False,   # passer à True pour déboguer le démarrage du backend
+    # Pas de fenêtre console sous Windows ; exécutable CLI normal ailleurs (Mac).
+    console=(sys.platform != "win32"),
     disable_windowed_traceback=False,
 )
